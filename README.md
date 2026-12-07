@@ -7,13 +7,13 @@
 - **Titre du projet :** Prédiction du rendement quotidien du Nasdaq Korea Technology Index (NQKR10)
 - **Nom du groupe :** Korean Chip Hedge (KCH)
 - **Membres du groupe :**
-  - Étudiant 1 – [Nom]
-  - Étudiant 2 – [Nom]
-  - Étudiant 3 – [Nom]
+  - Étudiant 1 – [Kostovic Lazar]
+  - Étudiant 2 – [Chammam Maher]
+  - Étudiant 3 – [Hireche Aksel]
 
 - **Cours :** AI In Finance
 - **Enseignants :** Nicolas De Roux & Mohamed EL FAKIR
-- **Date de rendu :** [Date]
+- **Date de rendu :** [5/12/2026]
 
 ---
 
