@@ -21,7 +21,7 @@
 
 Le Nasdaq Korea Technology Index (NQKR10) suit les grandes valeurs technologiques coréennes, dominées par les semi-conducteurs (Samsung Electronics, SK Hynix). L'hypothèse d'efficience des marchés dit que les prix intègrent déjà toute l'information disponible : le rendement du lendemain ne devrait donc pas être prévisible mieux que par une marche aléatoire.
 
-Le marché coréen offre un cas intéressant pour tester cette hypothèse : il ferme **avant** l'ouverture de Wall Street, il est très lié au cycle mondial des semi-conducteurs, et il a ses propres jours fériés, pendant lesquels les marchés américains continuent d'évoluer. Si une partie de l'information américaine n'est intégrée qu'avec retard dans les prix coréens, elle devrait laisser une trace prévisible.
+Le marché coréen offre un cas intéressant pour tester cette hypothèse : il ferme avant l'ouverture de Wall Street, il est très lié au cycle mondial des semi-conducteurs, et il a ses propres jours fériés, pendant lesquels les marchés américains continuent d'évoluer. Si une partie de l'information américaine n'est intégrée qu'avec retard dans les prix coréens, elle devrait laisser une trace prévisible.
 
 Le projet intéresse les gérants et traders exposés à la tech asiatique, ainsi que la recherche sur l'efficience des marchés : un signal faible mais significatif, même s'il ne suffit pas à gagner de l'argent après coûts de transaction, montre où et quand l'information circule lentement.
 
