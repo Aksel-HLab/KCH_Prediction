@@ -29,12 +29,12 @@ Le projet intéresse les gérants et traders exposés à la tech asiatique, ains
 
 # 3. Objectif du projet
 
-Obtenir la **meilleure prévision possible du log-rendement du NQKR10 du lendemain**, puis mesurer si elle bat significativement la marche aléatoire (prévision nulle) sur une période jamais utilisée pour construire le modèle.
+Obtenir la meilleure prévision possible du log-rendement du NQKR10 du lendemain, puis mesurer si elle bat significativement la marche aléatoire (prévision nulle) sur une période jamais utilisée pour construire le modèle.
 
 Une solution réussie :
 - a un R² hors échantillon positif par rapport à la prévision zéro sur le test (2024 à octobre 2026) ;
 - est significativement meilleure que la prévision zéro selon le test de Diebold-Mariano ;
-- repose sur des choix (features, modèles, réglages, combinaison) tous arrêtés **avant** de regarder le test.
+- repose sur des choix (features, modèles, réglages, combinaison) tous arrêtés avant de regarder le test.
 
 Les comparaisons entre modèles ne sont pas un but en soi : elles servent à justifier chaque décision.
 
@@ -130,13 +130,13 @@ Toutes les données sont des **séries temporelles quotidiennes** numériques. L
 - **Choix de chaque modèle d'après ses spécificités** : chaque modèle est gardé seulement si ce qui le distingue apporte quelque chose de mesurable (par exemple la saisonnalité du SARIMA, testée puis rejetée).
 - **Réglage des hyperparamètres** sur le train par validation croisée temporelle (`TimeSeriesSplit`, 5 plis) : `RidgeCV`, `GridSearchCV` pour la Random Forest et le SVR, grille manuelle pour la Macro Random Forest. Un réglage au bord de sa grille est signalé.
 - **Combinaisons apprises sans fuite** sur des prévisions *out-of-fold* du train.
-- **Modèle final** : la méthode de combinaison qui a la plus faible erreur sur la **validation**. Toutes les configurations sont arrêtées avant le test, qui n'est utilisé qu'une fois.
+- **Modèle final** : la méthode de combinaison qui a la plus faible erreur sur la validation. Toutes les configurations sont arrêtées avant le test, qui n'est utilisé qu'une fois.
 
 ## Métriques d'évaluation
 
 - **R² hors échantillon vs zéro** = 1 − Σ(erreur²) / Σ(r²). Positif = meilleur que la marche aléatoire. C'est la mesure standard en prévision de rendements, où les R² utiles sont de l'ordre de 1 %.
 - **RMSE et MAE** : l'erreur en points de pourcentage, la MAE étant moins sensible aux jours extrêmes.
-- **Direction** : part des jours où le signe est bien prévu, avec le test de **Pesaran-Timmermann**.
+- **Direction** : part des jours où le signe est bien prévu, avec le test de Pesaran-Timmermann.
 - **Diebold-Mariano** (erreurs standard HAC) : l'écart d'erreur avec la prévision zéro, ou avec un autre modèle, est-il significatif ?
 - **Model Confidence Set** (Hansen, 2011) : l'ensemble des modèles qu'on ne peut pas distinguer du meilleur à 90 %.
 
