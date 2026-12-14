@@ -19,17 +19,17 @@
 
 # 2. Description du projet
 
-Le Nasdaq Korea Technology Index (NQKR10) suit les grandes valeurs technologiques coréennes, dominées par les semi-conducteurs (Samsung Electronics, SK Hynix). L'hypothèse d'efficience des marchés dit que les prix intègrent déjà toute l'information disponible : le rendement du lendemain ne devrait donc pas être prévisible mieux que par une marche aléatoire.
+Le Nasdaq Korea Technology Index (NQKR10) suit les grandes valeurs technologiques coréennes, dominées par les semi-conducteurs (Samsung Electronics, SK Hynix). L'hypothèse d'efficience des marchés dit que les prix intègrent déjà toute l'information disponible : le rendement du lendemain ne devrait donc pas être prévisible mieux que par une prévision nulle.
 
 Le marché coréen offre un cas intéressant pour tester cette hypothèse : il ferme avant l'ouverture de Wall Street, il est très lié au cycle mondial des semi-conducteurs, et il a ses propres jours fériés, pendant lesquels les marchés américains continuent d'évoluer. Si une partie de l'information américaine n'est intégrée qu'avec retard dans les prix coréens, elle devrait laisser une trace prévisible.
 
-Le projet intéresse les gérants et traders exposés à la tech asiatique, ainsi que la recherche sur l'efficience des marchés : un signal faible mais significatif, même s'il ne suffit pas à gagner de l'argent après coûts de transaction, montre où et quand l'information circule lentement.
+Le projet intéresse les gérants et traders exposés à la tech asiatique, ainsi que la recherche sur l'efficience des marchés : un signal faible mais significatif montre où et quand l'information circule lentement, et il faut alors vérifier d'où il vient avant de le croire exploitable.
 
 ---
 
 # 3. Objectif du projet
 
-Obtenir la meilleure prévision possible du log-rendement du NQKR10 du lendemain, puis mesurer si elle bat significativement la marche aléatoire (prévision nulle) sur une période jamais utilisée pour construire le modèle.
+Obtenir la meilleure prévision possible du log-rendement du NQKR10 du lendemain, puis mesurer si elle bat significativement la prévision nulle (baseline naïve) sur une période jamais utilisée pour construire le modèle.
 
 Une solution réussie :
 - a un R² hors échantillon positif par rapport à la prévision zéro sur le test (2024 à octobre 2026) ;
@@ -45,7 +45,7 @@ Les comparaisons entre modèles ne sont pas un but en soi : elles servent à jus
 - **Type de tâche :** régression sur série temporelle (prévision à un jour). Une classification de la tendance (hausse/baisse à 1, 7 et 30 jours) a aussi été explorée, puis écartée.
 - **Variables d'entrée :** rendements passés de l'indice, mesures de volatilité (glissantes, EWMA, ARCH, GARCH, GJR-GARCH), indicateurs techniques (RSI, MACD, écarts aux moyennes mobiles exponentielles, asymétrie), volume du KOSPI, indices de marché construits par l'équipe (MSI) à partir de séries Yahoo Finance (tech américaine, Asie, stress, matières premières, crypto, rattrapage des semi-conducteurs américains), et probabilités des états de marché d'un modèle de Markov caché (HMM). Toutes sont connues à la clôture de la veille.
 - **Variable cible :** log-rendement quotidien du NQKR10, r(t) = ln(P(t) / P(t-1)).
-- **Métriques d'évaluation :** R² hors échantillon par rapport à la prévision zéro, RMSE, MAE, taux de bonne direction, test de Diebold-Mariano (erreurs HAC), test de Pesaran-Timmermann, Model Confidence Set.
+- **Métriques d'évaluation :** R² hors échantillon par rapport à la prévision zéro, RMSE, MAE, taux de bonne direction, test de Diebold-Mariano (erreurs HAC), test de Pesaran-Timmermann.
 
 ---
 
@@ -84,10 +84,13 @@ Toutes les données sont des **séries temporelles quotidiennes** numériques. L
 
 ## Distribution des données
 
-- Volatilité annualisée d'environ 33 %, nettement plus élevée en 2001, en 2008 et en 2026.
-- Queues épaisses : kurtosis d'environ 9 (contre 3 pour une loi normale), normalité rejetée (Jarque-Bera).
+Statistiques calculées sur le train seul (2001-2020) :
+
+- Volatilité annualisée d'environ 34 %, nettement plus élevée en 2001, en 2008 et en 2020.
+- Queues épaisses : kurtosis en excès de 9,4 (0 pour une loi normale), normalité rejetée (Jarque-Bera).
 - Prix non stationnaire, rendements stationnaires (ADF et KPSS concordants).
 - Volatilité en grappes : forte autocorrélation des rendements au carré (test ARCH-LM), alors que les rendements eux-mêmes sont presque sans autocorrélation.
+- Effet de levier : une baisse augmente davantage la volatilité future qu'une hausse (corrélation entre r(t) et r²(t+k) jusqu'à −0,11), d'où le GJR-GARCH.
 - Le HMM distingue trois états : calme (56 % des séances du train), agité (37 %) et crise (7 %).
 
 ## Qualité des données
@@ -107,7 +110,7 @@ Toutes les données sont des **séries temporelles quotidiennes** numériques. L
 4. **Ajustements sur le train uniquement** : standardisations, ACP des indices MSI, modèles GARCH et HMM sont estimés sur le train, puis appliqués tels quels à la validation et au test.
 5. **Valeurs manquantes** : les lignes sans historique suffisant (fenêtres glissantes, séries Yahoo plus courtes) sont retirées, modèle par modèle.
 6. **Feature engineering** : volatilités et modèles GARCH (la variance est prévisible même si la moyenne l'est peu), indices MSI (résumer des familles de séries corrélées en une seule variable), MSI_SEMI (information américaine que le marché coréen n'a pas encore pu intégrer pendant ses jours fériés), états HMM (régimes de marché).
-7. **Sélection des features par wrapper** : pour chaque modèle, sélection avant (*forward*) des groupes de features qui réduisent l'erreur en validation croisée temporelle sur le train. Ajouter toutes les features dégrade nettement les modèles ; la sélection est l'étape qui apporte le plus.
+7. **Sélection des features par wrapper** : pour chaque modèle, sélection avant (*forward*) des groupes de features qui réduisent l'erreur en validation croisée temporelle sur le train. Sans sélection, le bruit l'emporte : sur le test, la Ridge passe de −0,37 % (rendements passés seuls) à −3,24 % avec toutes les features, puis à +0,46 % avec les features sélectionnées.
 
 ---
 
@@ -119,14 +122,16 @@ Toutes les données sont des **séries temporelles quotidiennes** numériques. L
 - **Ridge** : régression linéaire pénalisée, sur 21 features.
 - **Random Forest** : forêt d'arbres peu profonds, sur 13 features.
 - **SVR** : régression à vecteurs de support à noyau gaussien, sur 11 features.
-- **Macro Random Forest** (Goulet Coulombe, 2020) : une forêt dont chaque feuille contient une régression linéaire ; les coefficients des rendements passés et de MSI_SEMI varient selon l'état du marché.
-- **Combinaisons** des cinq modèles : moyenne simple, pondération dynamique (inverse de l'erreur récente), et **combinaison par état HMM** (le meilleur modèle de chaque état de marché, pondéré par la probabilité de l'état).
+- **Macro Random Forest** (Goulet Coulombe, 2024) : une forêt dont chaque feuille contient une régression linéaire ; les coefficients des rendements passés et de MSI_SEMI varient selon l'état du marché.
+- **Combinaisons** des cinq modèles : moyenne simple, pondération dynamique (inverse de l'erreur récente), et **combinaison par état HMM**.
+
+**Modèle final : la combinaison par état HMM.** Le HMM distingue trois états de marché (calme, agité, crise). Pour chaque état, on retient le modèle de plus faible erreur sur les prévisions *out-of-fold* du train : Ridge pour l'état calme, Macro Random Forest pour l'état agité, SVR pour l'état de crise. Chaque jour, la prévision finale est la moyenne de ces trois modèles, pondérée par la probabilité filtrée de chaque état (connue à la clôture de la veille). Sur le test, les poids moyens sont de 56 % pour la Macro Random Forest, 28 % pour le SVR et 16 % pour la Ridge ; l'AR(1) et la Random Forest n'interviennent pas.
 
 Écartés après les explorations : Lasso (aucune feature gardée), Gradient Boosting (réglage en butée, boosting neutralisé), réseau de neurones (surapprentissage), prévision directe par le HMM, classifieurs de tendance, deep learning (voir l'ouverture).
 
 ## Stratégie de modélisation
 
-- **Référence** : la prévision zéro (marche aléatoire), et la moyenne historique en complément.
+- **Référence** : la prévision nulle (baseline naïve), et la moyenne historique en complément.
 - **Choix de chaque modèle d'après ses spécificités** : chaque modèle est gardé seulement si ce qui le distingue apporte quelque chose de mesurable (par exemple la saisonnalité du SARIMA, testée puis rejetée).
 - **Réglage des hyperparamètres** sur le train par validation croisée temporelle (`TimeSeriesSplit`, 5 plis) : `RidgeCV`, `GridSearchCV` pour la Random Forest et le SVR, grille manuelle pour la Macro Random Forest. Un réglage au bord de sa grille est signalé.
 - **Combinaisons apprises sans fuite** sur des prévisions *out-of-fold* du train.
@@ -134,11 +139,10 @@ Toutes les données sont des **séries temporelles quotidiennes** numériques. L
 
 ## Métriques d'évaluation
 
-- **R² hors échantillon vs zéro** = 1 − Σ(erreur²) / Σ(r²). Positif = meilleur que la marche aléatoire. C'est la mesure standard en prévision de rendements, où les R² utiles sont de l'ordre de 1 %.
+- **R² hors échantillon vs zéro** = 1 − Σ(erreur²) / Σ(r²). Positif = meilleur que la prévision nulle. C'est la mesure standard en prévision de rendements, où les R² utiles sont de l'ordre de 1 %.
 - **RMSE et MAE** : l'erreur en points de pourcentage, la MAE étant moins sensible aux jours extrêmes.
 - **Direction** : part des jours où le signe est bien prévu, avec le test de Pesaran-Timmermann.
 - **Diebold-Mariano** (erreurs standard HAC) : l'écart d'erreur avec la prévision zéro, ou avec un autre modèle, est-il significatif ?
-- **Model Confidence Set** (Hansen, 2011) : l'ensemble des modèles qu'on ne peut pas distinguer du meilleur à 90 %.
 
 ## Résultats sur le test (2024 à octobre 2026)
 
@@ -151,7 +155,11 @@ Toutes les données sont des **séries temporelles quotidiennes** numériques. L
 | Moyenne historique | 0,15 % | 0,151 |
 | AR(1) | −0,16 % | 0,320 |
 
-Le modèle final bat significativement la marche aléatoire, alors qu'aucun modèle sans features n'a de R² positif sur le test (de −0,37 % à −0,01 %). L'essentiel du gain (environ 83 %) vient des 36 lendemains de jours fériés coréens du test, grâce à MSI_SEMI : c'est là que le marché coréen intègre avec retard l'information américaine. En dehors de ces jours, le gain est faible : le NQKR10 se comporte presque comme un marché efficient.
+Le modèle final bat significativement la prévision nulle (Diebold-Mariano, p = 0,025), à la limite de la significativité contre la moyenne historique (p = 0,054). La Macro Random Forest seule fait mieux sur le test, mais le modèle final reste celui choisi sur la validation : changer après coup reviendrait à choisir sur le test. La direction n'est pas mieux prévue (49 % de bonnes directions, Pesaran-Timmermann non significatif).
+
+Aucun modèle sans features n'a de R² positif sur le test (de −0,37 % à −0,01 %). Le pire d'entre eux, la Macro Random Forest sur les seuls rendements passés (−0,01 %), est battu de +1,01 point par le modèle final, mais cet écart n'est pas significatif (p-valeur Diebold-Mariano = 0,24).
+
+**D'où vient le gain ?** Environ 83 % du R² du modèle final (et 91 % de l'écart avec le pire modèle sans features) vient des 36 lendemains de jours fériés coréens du test, soit 5 % des séances, grâce à MSI_SEMI. Pendant ces fériés, Wall Street continue de coter alors que FRED recopie le prix de la veille. Le modèle prévoit donc mieux le rattrapage de la série FRED, mais personne ne peut acheter l'indice à un prix figé : cet alpha potentiel n'est pas économiquement réalisable. Hors fériés, il ne reste que +0,17 % de R² : le NQKR10 se comporte presque comme un marché efficient. Avant de croire un R², il faut savoir d'où il vient.
 
 ---
 
